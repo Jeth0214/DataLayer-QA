@@ -1,0 +1,35 @@
+# ---------- Secrets: never commit ----------
+# Google sign-in client (Desktop app OAuth client with client_secret). See google-oauth-client.example.json.
+google-oauth-client.json
+# Google sign-in token (written into the sessions folder; listed again in case it is moved).
+google-token.json
+# iPhone proxy certificate authority. ca-key.pem can sign certificates the test iPhones trust.
+certs/
+*.pem
+*.key
+*.p12
+*.pfx
+.env
+.env.*
+!.env.example
+
+# ---------- Local data: client sites, Chrome profiles, cookies, reports ----------
+sessions/
+DataLayer QA data/
+# Packaged exe and its build files (dist/ also holds a copied data folder with sessions and certs).
+dist/
+build/
+# QA sheets are client data. The sample sheet is kept locally only.
+Data Layer QA Sample/
+*.xlsx
+!test/fixtures/**
+
+# ---------- Tooling ----------
+node_modules/
+.claude/
+.vscode/
+.idea/
+*.log
+npm-debug.log*
+Thumbs.db
+.DS_Store

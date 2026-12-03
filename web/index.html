@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="datalayer-qa" content="1"><!-- the Chrome extension's bridge.js only talks to this page -->
+<title>DataLayer QA</title>
+<script>
+  // Apply the saved theme before the page paints, so it doesn't flash.
+  try { const t = localStorage.getItem('qa-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+</script>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="intro-active">
+<!-- Welcome screen: shown on every load while the tool connects, then "Start Debugging" -->
+<section id="splash" class="intro screen-in" aria-labelledby="splash-title">
+  <div class="intro-bg" aria-hidden="true"></div>
+  <div class="splash-grid">
+    <div class="splash-copy">
+      <img class="splash-logo" src="/favicon.png" alt="" width="64" height="64">
+      <h1 id="splash-title" class="splash-title">DataLayer <span>QA</span></h1>
+      <p class="splash-tagline" aria-label="Upload, Trigger, Validate">
+        <span class="tw">Upload</span><span class="sep">·</span><span class="tw">Trigger</span><span class="sep">·</span><span class="tw">Validate</span>
+      </p>
+      <p class="splash-sub">Check every Firebase and <code>dataLayer</code> event against your QA sheet, on Android, iOS and the web.</p>
+      <div class="splash-action">
+        <div class="intro-progress" id="intro-progress" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="bar"><span id="intro-bar"></span></div>
+          <span class="intro-status" id="intro-status">Starting up…</span>
+        </div>
+        <button type="button" id="btn-start-debug" class="intro-cta" hidden>
+          Start Debugging
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="splash-art">
+      <img class="intro-art art-dark" src="/illustration-dark.svg?v=2" alt="DataLayer QA checking events from Android, iOS and the web">
+      <img class="intro-art art-light" src="/illustration-light.svg?v=2" alt="DataLayer QA checking events from Android, iOS and the web">
+    </div>
+  </div>
+</section>
+
+<!-- Platform picker: what to debug -->
+<section id="picker" class="intro" hidden aria-labelledby="picker-title">
+  <div class="intro-bg" aria-hidden="true"></div>
+  <div class="picker-wrap">
+    <button type="button" class="picker-back" id="picker-back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back
+    </button>
+    <div class="picker-head">
+      <img src="/favicon.png" alt="" width="40" height="40">
+      <h2 id="picker-title" tabindex="-1">What are we debugging today?</h2>
+    </div>
+    <div class="plat-cards">
+      <button type="button" class="plat-card" data-pick="android" style="--i:0; --tone:#3ddc84">
+        <span class="plat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16V11a7 7 0 0 1 14 0v5z"/><path d="M7.5 5.5 6 3.5M16.5 5.5 18 3.5"/><circle cx="9.5" cy="9" r=".6" fill="currentColor"/><circle cx="14.5" cy="9" r=".6" fill="currentColor"/><path d="M8 16v4M16 16v4M3 12v4M21 12v4"/></svg></span>
+        <span class="plat-name">Android</span>
+        <span class="plat-desc">Firebase events from <b>adb logcat</b>, over USB or Wi-Fi, with debug mode on.</span>
+        <span class="plat-go">Choose <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </button>
+      <button type="button" class="plat-card" data-pick="ios" style="--i:1; --tone:var(--fg)">
+        <span class="plat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5a4.3 4.3 0 0 0-3.4-1.8c-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8A4.5 4.5 0 0 0 4.7 9.6c-1.6 2.8-.4 6.9 1.1 9.1.8 1.1 1.7 2.3 2.8 2.3s1.6-.7 3-.7 1.8.7 3 .7 2-1.1 2.7-2.2a9.6 9.6 0 0 0 1.3-2.6 3.8 3.8 0 0 1-2.2-3.6z"/><path d="M14.2 5.2A3.6 3.6 0 0 0 15 2.5a3.7 3.7 0 0 0-2.4 1.3 3.4 3.4 0 0 0-.9 2.6 3 3 0 0 0 2.5-1.2z"/></svg></span>
+        <span class="plat-name">iOS</span>
+        <span class="plat-desc">Firebase uploads read through a <b>Wi-Fi proxy</b>. No Mac, Xcode or cable needed.</span>
+        <span class="plat-go">Choose <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </button>
+      <button type="button" class="plat-card" data-pick="web" style="--i:2; --tone:#3aa6d8">
+        <span class="plat-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
+        <span class="plat-name">Website</span>
+        <span class="plat-desc">Every <b>dataLayer.push</b> read live from a Chrome run by the tool, or from your own Chrome.</span>
+        <span class="plat-go">Choose <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<header class="top">
+  <div class="brand"><img src="/favicon.png" alt="" width="24" height="24">DataLayer QA</div>
+  <div class="top-actions">
+    <span class="cap" id="cap"></span>
+    <button type="button" id="btn-report-settings" class="icon-btn" title="Report settings: font and QA Status colours" aria-label="Report settings">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+    <button type="button" id="btn-theme" class="icon-btn"></button>
+  </div>
+</header>
+
+<!-- Session bar: what is being tested, and the session's actions -->
+<section id="session-bar" class="session-bar" aria-label="Session">
+  <div class="sb-actions">
+    <button type="button" id="btn-sessions" class="btn with-icon" title="Open or delete saved sessions">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v3l2 1.5"/></svg>Sessions
+    </button>
+    <button type="button" id="btn-change-app" class="btn with-icon" title="Choose another device or app to debug. Test results start over; this session is kept in Sessions." hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Change app
+    </button>
+    <button type="button" id="btn-change-sheet" class="btn with-icon" title="Upload another QA sheet (capture keeps running)" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9.5 15.5l2-2 2 2M11.5 13.5V18"/></svg>Change sheet
+    </button>
+    <button type="button" id="btn-restart" class="btn with-icon" title="Restart debugging: start over with another sheet, device, package or website">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span id="btn-restart-text">Restart</span>
+    </button>
+    <button type="button" id="btn-report" class="btn primary with-icon" title="Download report">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>Download
+    </button>
+    <button type="button" id="btn-gsheets" class="btn with-icon" title="Send the report to Google Sheets and get a link to share" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/></svg><span id="btn-gsheets-text">Send to Google Sheets</span>
+    </button>
+  </div>
+</section>
+
+<div id="message" class="message" popover="manual" role="status" hidden></div>
+<input type="file" id="shot-file" accept="image/png,image/jpeg" hidden>
+
+<main>
+  <!-- Every platform: where the tester is (Platform · Connect / Open site · QA sheet · Test); read-only, each card shows its step's value -->
+  <nav id="stepper" class="stepper" aria-label="Progress" hidden>
+    <ol>
+      <li data-step="platform"><div class="step"><span class="num">1</span><span class="lbl">Platform</span><span class="val" id="step-platform-val">Android</span></div></li>
+      <li data-step="setup"><div class="step"><span class="num"><span class="n">2</span><svg class="ico ico-phone" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg><svg class="ico ico-web" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M6.5 6.5h.01M9 6.5h.01"/></svg></span><span class="lbl">Connect</span><span class="val" id="step-setup-val"></span></div></li>
+      <li data-step="sheet"><div class="step"><span class="num"><span class="n">3</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><span class="lbl">QA sheet</span><span class="val" id="step-sheet-val"></span></div></li>
+      <li data-step="testing"><div class="step"><span class="num"><span class="n">4</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg></span><span class="lbl">Test</span><span class="val" id="step-testing-val"></span></div></li>
+    </ol>
+  </nav>
+
+  <!-- Android flow, step 2: connect the phone and start capture -->
+  <section id="android-setup" class="stage" hidden aria-labelledby="as-title">
+    <div class="hero card">
+      <svg class="hero-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16V11a7 7 0 0 1 14 0v5z"/><path d="M7.5 5.5 6 3.5M16.5 5.5 18 3.5"/><circle cx="9.5" cy="9" r=".6"/><circle cx="14.5" cy="9" r=".6"/><path d="M8 16v4M16 16v4M3 12v4M21 12v4"/></svg>
+      <div class="hero-text">
+        <h2 id="as-title">Connect your Android device</h2>
+        <p class="muted">Plug the phone in with USB debugging on, or pair it over Wi-Fi. Then pick the app and start capture: the tool turns on Firebase debug mode and reads every event the app logs.</p>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn primary with-icon" id="as-pair">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8"/></svg>Pair over Wi-Fi
+        </button>
+        <button type="button" class="btn with-icon" id="as-refresh">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>Refresh
+        </button>
+        <div class="menu-wrap">
+          <button type="button" class="btn with-icon" id="as-guides" aria-haspopup="menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/></svg>Setup guides
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="menu" id="as-guides-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-guide="usb">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v14M8 7l4-4 4 4M7 13v2a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-2"/><circle cx="12" cy="20" r="1.5"/></svg>Turn on USB debugging
+            </button>
+            <button type="button" role="menuitem" data-guide="wifi">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8"/></svg>Wireless debugging (pair with code)
+            </button>
+            <button type="button" role="menuitem" data-guide="noevents">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>No events showing up
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-grid">
+      <div class="setup-main">
+        <div class="card setup-block">
+          <div class="block-head"><h3 class="block-title"><span class="bnum">1</span>Choose the device</h3><span class="muted small" id="as-dev-note"></span></div>
+          <div id="as-devices" class="dev-list" role="radiogroup" aria-label="Devices"></div>
+        </div>
+        <div class="card setup-block" id="as-app-block" hidden>
+          <div class="block-head"><h3 class="block-title"><span class="bnum">2</span>Choose the app to debug</h3></div>
+          <label class="field">Search apps
+            <input id="as-pkg-search" type="search" placeholder="Type to filter, e.g. panda" autocomplete="off" spellcheck="false">
+          </label>
+          <div class="pkg-note" id="as-pkg-note"></div>
+          <div id="as-apps" class="app-list app-grid" role="radiogroup" aria-label="Installed apps"></div>
+        </div>
+        <div class="card setup-block" id="as-capture-block" hidden>
+          <div class="block-head"><h3 class="block-title"><span class="bnum">3</span>Start capture</h3></div>
+          <p class="as-chosen" id="as-chosen"></p>
+          <div class="capture-row">
+            <button type="button" class="btn primary big with-icon" id="as-start">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg><span>Start capture</span>
+            </button>
+            <button type="button" class="btn with-icon" id="as-stop" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop
+            </button>
+            <span class="live-pill" id="as-live" hidden><span class="dot"></span><span id="as-live-text">Capturing</span></span>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card checklist" aria-labelledby="as-check-title">
+        <h3 id="as-check-title">Ready to test?</h3>
+        <ol id="as-checks" class="checks"></ol>
+        <div class="check-foot">
+          <p class="muted small" id="as-continue-hint"></p>
+          <button type="button" class="btn primary big with-icon" id="as-continue" disabled>
+            <span id="as-continue-text">Continue to the QA sheet</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Website flow, step 2: open the site in the Chrome the tool runs -->
+  <section id="web-setup" class="stage" hidden aria-labelledby="ws-title">
+    <div class="hero card">
+      <svg class="hero-mark web-mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+      <div class="hero-text">
+        <h2 id="ws-title">Open the website</h2>
+        <p class="muted">The site opens in Google Chrome, run by this tool, and every <code>dataLayer.push</code> is read the moment it happens. Nothing has to be installed on the site.</p>
+      </div>
+      <div class="hero-actions">
+        <div class="menu-wrap">
+          <button type="button" class="btn with-icon" id="ws-guides" aria-haspopup="menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/></svg>Setup guides
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="menu" id="ws-guides-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-guide="web-how">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>How it works
+            </button>
+            <button type="button" role="menuitem" data-guide="web-login">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Sign-in, cookies &amp; new visitors
+            </button>
+            <button type="button" role="menuitem" data-guide="web-bots">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>CAPTCHAs and bot checks
+            </button>
+            <button type="button" role="menuitem" data-guide="web-nolayer">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>No dataLayer found
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-grid">
+      <div class="setup-main">
+        <div class="card setup-block">
+          <div class="block-head"><h3 class="block-title"><span class="bnum">1</span>Website address</h3><span class="muted small" id="ws-chrome-note"></span></div>
+          <form id="ws-form" class="ws-form" autocomplete="off">
+            <label class="field">Address
+              <input id="ws-url" type="text" inputmode="url" placeholder="https://www.company.com" spellcheck="false">
+            </label>
+            <div class="url-note" id="ws-url-note"></div>
+            <div class="ws-options">
+              <div class="opt-group"><span class="opt-label">Open in</span>
+                <div class="seg-group" role="radiogroup" aria-label="Open in" id="ws-mode">
+                  <button type="button" class="seg" role="radio" data-val="embedded"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M13 9v11"/></svg>Inside the tool</button>
+                  <button type="button" class="seg" role="radio" data-val="extension" title="Your own Chrome, with the DataLayer QA extension: for sites with bot checks (Cloudflare Turnstile, captchas)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 1 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 1 0 0 4h2v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4z"/></svg>My Chrome (extension)</button>
+                </div>
+              </div>
+              <div class="opt-group ext-get" id="ws-ext-get" hidden><span class="opt-label">Extension</span>
+              <a class="btn small with-icon" id="ws-ext-download" href="/api/extension.zip" download="datalayer-qa-extension.zip" title="The DataLayer QA extension for My Chrome (extension). Unzip it, then in chrome://extensions turn on Developer mode, press Load unpacked and choose the unzipped folder."><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download extension</a>
+              <span class="note-muted">Once per Chrome. <button type="button" class="link" data-ext-guide>How to install it</button></span>
+              </div>
+            </div>
+            <div class="capture-row">
+              <button type="submit" class="btn primary big with-icon" id="ws-open">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg><span>Open site</span>
+              </button>
+              <button type="button" class="btn with-icon" id="ws-stop" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop
+              </button>
+              <span class="live-pill" id="ws-live" hidden><span class="dot"></span><span id="ws-live-text">Capturing</span></span>
+            </div>
+            <!-- Why Open site is locked, and the way forward (text set by renderWebSetup) -->
+            <p class="open-why" id="ws-open-why" hidden></p>
+          </form>
+          <div class="ws-change" id="ws-change" hidden>
+            <label class="field">New website
+              <input id="ws-new-url" type="text" inputmode="url" placeholder="https://www.other-site.com" spellcheck="false" autocomplete="off">
+            </label>
+            <div class="url-note" id="ws-new-note"></div>
+            <p class="muted small">Setting a new site starts over: capture stops and every step begins again (open the site, upload the QA sheet, test). This session is kept in Sessions.</p>
+            <div class="capture-row">
+              <button type="button" class="btn primary with-icon" id="ws-new-set" disabled>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg><span>Set new site</span>
+              </button>
+              <button type="button" class="btn" id="ws-new-cancel">Cancel</button>
+            </div>
+          </div>
+        </div>
+        <div class="card setup-block" id="ws-preview-block" hidden>
+          <div class="block-head"><h3 class="block-title"><span class="bnum">2</span>Check the site</h3><span class="muted small">Accept the cookie banner or sign in here if the site needs it.</span></div>
+          <div id="ws-preview"></div>
+        </div>
+      </div>
+
+      <aside class="card checklist" aria-labelledby="ws-check-title">
+        <h3 id="ws-check-title">Ready to test?</h3>
+        <ol id="ws-checks" class="checks"></ol>
+        <div class="check-foot">
+          <p class="muted small" id="ws-continue-hint"></p>
+          <button type="button" class="btn primary big with-icon" id="ws-continue" disabled>
+            <span id="ws-continue-text">Continue to the QA sheet</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Every platform, step 3: upload and check the QA sheet -->
+  <section id="sheet-step" class="stage" hidden aria-labelledby="ss-title">
+    <div class="hero card">
+      <svg class="hero-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+      <div class="hero-text">
+        <h2 id="ss-title">Upload the QA sheet</h2>
+        <p class="muted">In Google Sheets: File → Download → Microsoft Excel (.xlsx). The tool checks the sheet before you start, and matches it against the events already captured.</p>
+      </div>
+      <div class="hero-actions">
+        <a class="btn with-icon" href="/api/sample" download title="Download a sample sheet in the Data Layer QA format">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>Sample sheet
+        </a>
+      </div>
+    </div>
+    <label class="drop big-drop" id="ss-drop">
+      <input type="file" id="ss-file" accept=".xlsx">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+      <span id="ss-drop-text">Drop the .xlsx here or <u>choose a file</u></span>
+    </label>
+    <div id="ss-error" class="ss-error" role="alert" hidden></div>
+    <div id="ss-report" class="ss-report" hidden></div>
+    <div class="stage-actions">
+      <button type="button" class="btn with-icon" id="ss-back">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span id="ss-back-text">Back to connect</span>
+      </button>
+      <span class="spacer"></span>
+      <button type="button" class="btn primary big with-icon" id="ss-start" disabled>
+        Start testing<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- Every platform, testing: capture stopped (phone unplugged, proxy or browser closed) -->
+  <section id="capture-lost" class="ios-bar lost-bar" hidden role="status">
+    <span class="ios-dot bad"></span>
+    <span><b>Capture stopped.</b> <span class="muted" id="capture-lost-text">Reconnect the phone and start capture again to keep testing. Your results so far are kept.</span></span>
+    <span class="spacer"></span>
+    <button type="button" class="btn small primary" id="btn-back-setup">Reconnect</button>
+  </section>
+
+  <!-- iOS flow, step 2: the iPhone uses this computer as its Wi-Fi proxy -->
+  <section id="ios-setup" class="stage" hidden aria-labelledby="is-title">
+    <div class="hero card">
+      <svg class="hero-mark ios-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5a4.3 4.3 0 0 0-3.4-1.8c-1.4-.2-2.8.8-3.5.8s-1.8-.8-3-.8A4.5 4.5 0 0 0 4.7 9.6c-1.6 2.8-.4 6.9 1.1 9.1.8 1.1 1.7 2.3 2.8 2.3s1.6-.7 3-.7 1.8.7 3 .7 2-1.1 2.7-2.2a9.6 9.6 0 0 0 1.3-2.6 3.8 3.8 0 0 1-2.2-3.6z"/><path d="M14.2 5.2A3.6 3.6 0 0 0 15 2.5a3.7 3.7 0 0 0-2.4 1.3 3.4 3.4 0 0 0-.9 2.6 3 3 0 0 0 2.5-1.2z"/></svg>
+      <div class="hero-text">
+        <h2 id="is-title">Connect your iPhone</h2>
+        <p class="muted">The iPhone sends its traffic through this computer over Wi-Fi. Only Firebase uploads are read; everything else passes through untouched. No Mac, Xcode or cable needed.</p>
+      </div>
+      <div class="hero-actions">
+        <div class="menu-wrap">
+          <button type="button" class="btn with-icon" id="is-guides" aria-haspopup="menu" aria-expanded="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/></svg>Setup guides
+            <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="menu" id="is-guides-menu" role="menu" hidden>
+            <button type="button" role="menuitem" data-guide="ios-proxy">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8"/></svg>Set up the Wi-Fi proxy
+            </button>
+            <button type="button" role="menuitem" data-guide="ios-cert">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Install &amp; trust the certificate
+            </button>
+            <button type="button" role="menuitem" data-guide="ios-app">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>Choose the app to test
+            </button>
+            <button type="button" role="menuitem" data-guide="ios-late">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Events arrive late
+            </button>
+            <button type="button" role="menuitem" data-guide="ios-sgtm">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v5H4zM4 13h16v5H4z"/><path d="M8 8.5h.01M8 15.5h.01"/></svg>Apps with server-side GTM
+            </button>
+            <button type="button" role="menuitem" data-guide="ios-done">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>When you're done
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="setup-grid">
+      <div class="setup-main">
+        <div class="card setup-block">
+          <div class="block-head"><h3 class="block-title"><span class="bnum">1</span>Start the proxy</h3></div>
+          <form id="is-form" class="ws-form" autocomplete="off">
+            <p class="muted small">You choose the app to test in step 4, once the iPhone is connected.</p>
+            <div class="capture-row">
+              <button type="submit" class="btn primary big with-icon" id="is-start">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg><span>Start proxy</span>
+              </button>
+              <button type="button" class="btn with-icon" id="is-stop" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>Stop
+              </button>
+              <span class="live-pill" id="is-live" hidden><span class="dot"></span><span id="is-live-text">Proxy running</span></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card setup-block" id="is-proxy-block" hidden>
+          <div class="block-head"><h3 class="block-title"><span class="bnum">2</span>Set the iPhone's Wi-Fi proxy</h3></div>
+          <div class="proxy-addr">
+            <span class="label">Set your iPhone to use this proxy</span>
+            <span class="addr"><span id="is-ip">—</span><span class="port">:<span id="is-port">8888</span></span></span>
+            <button type="button" class="btn small with-icon" id="is-copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Copy</button>
+            <span id="is-other-ips" class="muted small"></span>
+          </div>
+          <ol class="mini-steps">
+            <li><span>On the iPhone (same Wi-Fi as this computer): <b>Settings → Wi-Fi</b>, tap <b>ⓘ</b> next to the network.</span></li>
+            <li><span><b>Configure Proxy → Manual</b>.</span></li>
+            <li><span><b>Server</b> <code class="is-ip-inline">—</code> · <b>Port</b> <code class="is-port-inline">8888</code> · Authentication off · <b>Save</b>.</span></li>
+          </ol>
+          <div class="sig warn" id="is-net-warn" hidden></div>
+          <div class="sig" id="is-phone-sig"></div>
+          <div class="devices" id="is-devices" hidden></div>
+        </div>
+
+        <div class="card setup-block" id="is-cert-block" hidden>
+          <div class="block-head"><h3 class="block-title"><span class="bnum">3</span>Install &amp; trust the certificate</h3><span class="muted small">Once per iPhone</span></div>
+          <p>In <b>Safari</b> on the iPhone, open <code class="big-code">http://<span class="cert-host">qa.cert</span></code></p>
+          <ol class="cert-steps" id="is-cert-steps"></ol>
+          <div class="sig bad" id="is-cert-refused" hidden></div>
+        </div>
+
+        <div class="card setup-block" id="is-app-block" hidden>
+          <div class="block-head"><h3 class="block-title"><span class="bnum">4</span>Choose the app to test</h3><span class="muted small">Required</span></div>
+          <div class="app-cols">
+            <div class="app-col">
+              <h4 class="col-title">Apps sending from this iPhone</h4>
+              <div class="app-list" id="is-apps"></div>
+              <p class="muted small" id="is-app-lock" hidden></p>
+              <form id="is-pkg-form" class="inline-form" autocomplete="off">
+                <label class="field">Or type its bundle ID
+                  <span class="inline-row">
+                    <input id="is-pkg" data-rule="bundle" required placeholder="sa.com.company.app" spellcheck="false">
+                    <button type="submit" class="btn small">Choose</button>
+                  </span>
+                </label>
+              </form>
+              <details class="advanced" id="is-advanced">
+                <summary>Advanced: server-side GTM hosts</summary>
+                <form id="is-hosts-form" class="inline-form" autocomplete="off">
+                  <label class="field">Hosts <span class="muted small">(only if the app uploads to its own domain instead of Firebase's)</span>
+                    <span class="inline-row">
+                      <input id="is-hosts" data-rule="hosts" placeholder="sgtm.company.com" spellcheck="false">
+                      <button type="submit" class="btn small">Apply</button>
+                    </span>
+                  </label>
+                </form>
+              </details>
+            </div>
+            <div class="app-col">
+              <h4 class="col-title">Not seeing uploads? Sites the iPhone opened <span id="ios-sites-count" class="muted"></span></h4>
+              <p class="muted small">Names only; nothing on these sites is read except the ones marked <b>reading</b>. If no Firebase upload arrives, look for the app's own analytics host (e.g. <code>sgtm.company.com</code>) and press <b>Read this host</b>.</p>
+              <ul id="ios-sites-list" class="sites-list"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <aside class="card checklist" aria-labelledby="is-check-title">
+        <h3 id="is-check-title">Ready to test?</h3>
+        <ol id="is-checks" class="checks"></ol>
+        <div class="check-foot">
+          <p class="muted small" id="is-continue-hint"></p>
+          <button type="button" class="btn primary big with-icon" id="is-continue" disabled>
+            <span id="is-continue-text">Continue to the QA sheet</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- iPhone capture status (testing) -->
+  <section id="ios-bar" class="ios-bar" hidden aria-live="polite">
+    <span class="ios-dot" id="ios-dot"></span>
+    <span>iPhone proxy <b id="ios-bar-addr">—</b></span>
+    <span id="ios-bar-status" class="muted"></span>
+    <span class="spacer"></span>
+    <button type="button" class="btn small" id="btn-ios-help">Setup</button>
+    <button type="button" class="btn small" id="btn-ios-stop">Stop capture</button>
+  </section>
+
+  <!-- Website capture status (while capturing) -->
+  <section id="web-bar" class="ios-bar" hidden aria-live="polite">
+    <span class="ios-dot" id="web-dot"></span>
+    <span>Website <b id="web-bar-site">—</b></span>
+    <span id="web-bar-status" class="muted"></span>
+    <span class="spacer"></span>
+    <button type="button" class="btn small" id="btn-web-setup">Change site</button>
+    <button type="button" class="btn small" id="btn-web-stop">Stop capture</button>
+  </section>
+
+  <!-- Workspace -->
+  <div id="workspace" class="workspace" hidden>
+    <!-- Website: the page itself, streamed from the Chrome the tool runs; Live events moves in under it -->
+    <div id="side" class="side" hidden>
+    <section id="browser" class="browser card" hidden aria-label="Website">
+      <div class="br-toolbar">
+        <button type="button" class="icon-btn" id="br-back" title="Back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <button type="button" class="icon-btn" id="br-forward" title="Forward" aria-label="Forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <button type="button" class="icon-btn" id="br-reload" title="Reload" aria-label="Reload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
+        <form id="br-form" class="br-address"><input id="br-url" data-rule="address" required spellcheck="false" autocomplete="off" aria-label="Address" placeholder="Address"></form>
+        <button type="button" class="btn small" id="br-visitor" title="Clear cookies and site storage, then reload as a first-time visitor">New visitor</button>
+        <button type="button" class="btn small" id="br-to-ext" title="Continue on this page in your own Chrome, through the DataLayer QA extension (for bot checks such as Cloudflare Turnstile)">Use My Chrome</button>
+      </div>
+      <div class="br-screen" id="br-screen" tabindex="0" aria-label="Website screen. Click to use the site; while it has focus, typing goes to the site.">
+        <img id="br-img" alt="" draggable="false">
+        <div class="br-empty muted" id="br-empty">Waiting for the page…</div>
+        <ul class="br-select" id="br-select" role="listbox" aria-label="Choose an option" hidden></ul>
+      </div>
+      <div class="br-popped" id="br-popped" hidden>
+        <p id="br-popped-text">The site is open in your own Chrome, in the tab the DataLayer QA extension opened. Follow each event's steps there; the events still appear here. Any tab of the site is captured until you press Stop.</p>
+        <div class="br-popped-actions">
+          <button type="button" class="btn primary" id="br-ext-open">Open the site tab again</button>
+          <button type="button" class="btn" id="br-to-panel" title="Continue on this page in the preview here (its own browser: sign in again if needed)">Switch to Inside the tool</button>
+        </div>
+      </div>
+      <div class="br-foot muted" id="br-foot">Click the page to use it. While it has focus (blue outline), keys and Ctrl+V go to the site.</div>
+    </section>
+    </div>
+
+    <aside class="events">
+      <div class="events-inner card">
+        <div class="events-head">
+          <h2>Events</h2>
+          <span class="muted" id="progress"></span>
+        </div>
+        <ul id="event-list"></ul>
+      </div>
+    </aside>
+
+    <section class="detail card" id="detail"></section>
+
+    <section class="feed card">
+      <div class="events-head">
+        <h2>Live events</h2>
+        <span class="muted" id="feed-count"></span>
+      </div>
+      <ul id="feed"></ul>
+    </section>
+  </div>
+</main>
+
+<footer class="app-footer">
+  <span class="by-daam"><img src="/daam.png" alt="" width="16" height="16">DataLayer QA by Daam</span>
+  <span class="sep" aria-hidden="true">·</span>
+  <span>Created by Roland Jethro Suyom</span>
+</footer>
+
+<!-- Confirmation (Change platform, delete a session, replace the sheet, switch app…); text set by JS -->
+<!-- Event status notes (Add Notes / Edit Note / View Note); text set by JS -->
+<dialog id="note-dialog" class="modal note-modal" aria-labelledby="note-title">
+  <form method="dialog">
+    <h2 id="note-title"></h2>
+    <p class="note-status"><span class="muted small">Event status:</span> <span id="note-status"></span></p>
+    <textarea id="note-text" rows="5" placeholder="Notes (optional)" aria-label="Auditor's notes"></textarea>
+    <div class="modal-actions">
+      <button type="submit" class="btn" value="cancel" id="note-cancel">Cancel</button>
+      <button type="submit" class="btn primary" value="ok" id="note-save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm-dialog" class="modal" aria-labelledby="confirm-title">
+  <form method="dialog">
+    <h2 id="confirm-title"></h2>
+    <p class="muted" id="confirm-text"></p>
+    <div class="modal-actions">
+      <button type="submit" class="btn" value="cancel" autofocus>Cancel</button>
+      <button type="submit" class="btn" value="ok" id="confirm-ok"></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Android: pair and connect over Wi-Fi (Wireless debugging) -->
+<dialog id="pair-dialog" class="modal pair-modal" aria-labelledby="pair-title">
+  <div class="pm-head">
+    <span class="pm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r=".8"/></svg></span>
+    <div><h2 id="pair-title">Pair over Wi-Fi</h2><p class="muted small">Wireless debugging · Android 11 or newer · same Wi-Fi as this computer</p></div>
+    <button type="button" class="icon-btn" id="pair-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="pm-info">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>
+    <p>On the phone: <b>Settings → Developer options → Wireless debugging</b> → turn it on → <b>Pair device with pairing code</b>. Enter what it shows.</p>
+  </div>
+  <form id="pair-form" class="pm-step" autocomplete="off">
+    <div class="pm-step-title"><span class="bnum">1</span>Pair (once per phone)</div>
+    <div class="pm-grid">
+      <label>IP address<input id="pm-ip" data-rule="ip" inputmode="decimal" placeholder="192.168.1.50" spellcheck="false" required></label>
+      <label>Port<input id="pm-pport" data-rule="port" maxlength="5" inputmode="numeric" placeholder="37123" spellcheck="false" required></label>
+    </div>
+    <label>Pairing code<input id="pm-code" data-rule="code6" maxlength="6" class="code-input" inputmode="numeric" placeholder="123456" spellcheck="false" required></label>
+    <button type="submit" class="btn primary with-icon" id="pm-pair">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Pair device
+    </button>
+    <p class="pm-status" id="pm-pair-status" hidden></p>
+  </form>
+  <form id="connect-form" class="pm-step" autocomplete="off">
+    <div class="pm-step-title"><span class="bnum">2</span>Connect</div>
+    <p class="muted small">Use the <b>IP address &amp; Port</b> shown at the top of the Wireless debugging screen (a different port from pairing). Already paired? Start here.</p>
+    <div class="pm-grid">
+      <label>IP address<input id="pm-cip" data-rule="ip" inputmode="decimal" placeholder="192.168.1.50" spellcheck="false" required></label>
+      <label>Port<input id="pm-cport" data-rule="port" maxlength="5" inputmode="numeric" placeholder="41234" spellcheck="false" required></label>
+    </div>
+    <button type="submit" class="btn with-icon" id="pm-connect">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/></svg>Connect
+    </button>
+    <p class="pm-status" id="pm-connect-status" hidden></p>
+  </form>
+</dialog>
+
+<!-- Setup guides: numbered steps, text set by JS -->
+<dialog id="guide-dialog" class="modal guide-modal" aria-labelledby="guide-title">
+  <div class="pm-head">
+    <span class="pm-icon" id="guide-icon"></span>
+    <div><h2 id="guide-title"></h2><p class="muted small" id="guide-sub"></p></div>
+    <button type="button" class="icon-btn" id="guide-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <ol class="guide-steps" id="guide-steps"></ol>
+  <p class="muted small" id="guide-foot"></p>
+</dialog>
+
+<!-- Website, My Chrome (extension): install the DataLayer QA extension, step by step; it is detected without a reload -->
+<dialog id="ext-dialog" class="modal guide-modal" aria-labelledby="ext-title">
+  <div class="pm-head">
+    <span class="pm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 1 1 4 0v2h4a1 1 0 0 1 1 1v4h-2a2 2 0 1 0 0 4h2v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h4z"/></svg></span>
+    <div><h2 id="ext-title">Install the DataLayer QA extension</h2><p class="muted small">Once per Chrome · about a minute</p></div>
+    <button type="button" class="icon-btn" id="ext-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <ol class="guide-steps ext-steps">
+    <li><span><b>Download</b> the extension and unzip it to a folder you'll keep (for example next to DataLayer-QA.exe). Chrome loads it from that folder, so don't delete it.
+      <span class="ext-step-actions"><a class="btn small with-icon" href="/api/extension.zip" download="datalayer-qa-extension.zip"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Download extension</a></span></span></li>
+    <li><span>Open a normal <b>Chrome</b> window, paste <code>chrome://extensions</code> in its address bar and press Enter. (This window can't open it for you: Chrome only allows typing it.)
+      <span class="ext-step-actions"><button type="button" class="btn small" id="ext-copy">Copy chrome://extensions</button></span></span></li>
+    <li><span>Turn on <b>Developer mode</b> (top right), press <b>Load unpacked</b> and choose the unzipped <code>datalayer-qa-extension</code> folder.</span></li>
+    <li><span>Come back here: it is detected on its own, no reload needed.</span></li>
+  </ol>
+  <p class="ext-status" id="ext-status" role="status"></p>
+  <p class="muted small">Install it in the Chrome profile you normally use. If you use several profiles, use that one last before starting DataLayer QA: its window opens in Chrome's last-used profile.</p>
+</dialog>
+
+<!-- Report settings: font and QA Status colours of the downloaded report (saved on the server, used for every report) -->
+<dialog id="report-settings" class="modal rs-modal" aria-labelledby="rs-title">
+  <form method="dialog" id="rs-form">
+    <h2 id="rs-title">Report settings</h2>
+    <p class="muted">Used for every report you download. The cells the app writes (QA Status, Received Value, Auditors Notes) get this font and colours.</p>
+    <div class="rs-font">
+      <label>Font family
+        <select id="rs-font">
+          <option value="">Match uploaded sheet</option>
+          <option>Arial</option><option>Roboto</option><option>Roboto Mono</option><option>Calibri</option>
+          <option>Courier New</option><option>Inconsolata</option><option>Source Code Pro</option>
+          <option>Times New Roman</option><option>Verdana</option><option>Lexend</option>
+          <option value="__custom">Custom…</option>
+        </select>
+      </label>
+      <label id="rs-font-custom-wrap" hidden>Custom font name
+        <input id="rs-font-custom" maxlength="64" placeholder="e.g. Open Sans">
+      </label>
+      <label>Font size
+        <input id="rs-size" data-rule="fontSize" inputmode="numeric" maxlength="2" class="short" placeholder="Match sheet">
+      </label>
+    </div>
+    <fieldset class="rs-colors">
+      <legend>QA Status colours</legend>
+      <div class="rs-head" aria-hidden="true"><span>Status</span><span>Cell</span><span>Text</span><span>Preview</span></div>
+      <div id="rs-color-rows"></div>
+      <p class="note-muted">These replace any colour rules the uploaded sheet has on its QA Status column.</p>
+    </fieldset>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="rs-reset">Reset to defaults</button>
+      <span class="rs-spacer"></span>
+      <button type="submit" class="btn" value="cancel" formnovalidate>Cancel</button>
+      <button type="submit" class="btn primary" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Send to Google Sheets: the session's Sheet, its link and who can see it -->
+<dialog id="gs-dialog" class="modal pair-modal gs-modal" aria-labelledby="gs-title">
+  <div class="pm-head">
+    <span class="pm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 9v12"/></svg></span>
+    <div><h2 id="gs-title">Google Sheets</h2><p class="muted small" id="gs-sub"></p></div>
+    <button type="button" class="icon-btn" id="gs-close" aria-label="Close" title="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <!-- While sending: the steps as the tool does them -->
+  <ol class="gs-steps" id="gs-steps" hidden></ol>
+  <!-- A send that failed: what happened and what to do next -->
+  <div class="gs-error" id="gs-error" hidden>
+    <p class="pm-status bad" id="gs-error-text"></p>
+    <div class="modal-actions"><button type="button" class="btn primary" id="gs-retry"></button></div>
+  </div>
+  <div class="gs-done" id="gs-done">
+  <p class="pm-status ok gs-status-row"><span id="gs-status"></span>
+    <button type="button" class="btn gs-update" id="gs-update" title="Send this session's latest results to the same Sheet. The link stays the same.">↻ Update</button></p>
+  <div class="gs-link">
+    <input id="gs-url" readonly spellcheck="false" aria-label="Link to the Google Sheet">
+    <a class="btn" id="gs-open" target="_blank" rel="noopener">Open</a>
+    <button type="button" class="btn" id="gs-copy">Copy link</button>
+  </div>
+  <form id="gs-share" class="pm-step" autocomplete="off" novalidate>
+    <div class="pm-step-title">Share</div>
+    <div id="gs-rows" class="gs-rows"></div>
+    <div class="gs-share-actions">
+      <button type="button" class="link-btn" id="gs-add-row">+ Add another email</button>
+    </div>
+    <p class="pm-status bad" id="gs-share-result" hidden></p>
+    <div class="gs-share-buttons">
+      <button type="button" class="btn" id="gs-anyone" title="Anyone who has the link can view the Sheet">Anyone with link</button>
+      <button type="submit" class="btn primary" id="gs-share-btn" disabled>Share with Email</button>
+    </div>
+    <p class="muted small">Google emails each person a link.</p>
+    <div class="gs-access-title">Who has access</div>
+    <ul class="gs-access" id="gs-access"></ul>
+  </form>
+  <p class="muted small gs-foot"><span id="gs-account"></span> · <button type="button" class="link-btn" id="gs-signout">Sign out</button></p>
+  </div>
+</dialog>
+
+<!-- Sessions off-canvas -->
+<dialog id="sessions-panel" class="drawer" aria-labelledby="sessions-title">
+  <div class="drawer-head">
+    <div>
+      <h2 id="sessions-title">Sessions</h2>
+      <p class="note-muted" id="sessions-note">Saved in the DataLayer QA data folder. Click one to open it.</p>
+    </div>
+    <button type="button" class="icon-btn" id="sessions-close" aria-label="Close" title="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="sessions-bar" id="sessions-bar" hidden>
+    <label class="sessions-all"><input type="checkbox" id="sessions-all"> Select all</label>
+    <span class="sessions-selcount" id="sessions-selcount"></span>
+    <button type="button" class="btn small danger with-icon" id="sessions-del-selected" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+      Delete selected
+    </button>
+  </div>
+  <ul id="sessions-list" class="sessions-list"></ul>
+</dialog>
+
+<figure id="lightbox" class="lightbox" hidden>
+  <img alt="Phone screenshot">
+  <figcaption></figcaption>
+</figure>
+
+<script src="/app.js"></script>
+</body>
+</html>

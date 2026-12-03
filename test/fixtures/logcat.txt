@@ -1,0 +1,28 @@
+--------- beginning of main
+11-12 10:00:00.100 V/FA      ( 4321): Setting user property (FE): _id, 98765
+11-12 10:00:01.000 V/FA      ( 4321): Logging event (FE): screen_view(_vs), Bundle[{ga_event_origin(_o)=auto, ga_screen_class(_sc)=MainActivity, ga_screen(_sn)=Home, ga_screen_id(_si)=-123}]
+11-12 10:00:02.000 V/FA      ( 4321): Logging event (FE): view_promotion, Bundle[{ga_event_origin(_o)=app, ga_screen(_sn)=Home, page_referrer=https://haval.com.sa/, site_domain=haval.com.sa, value=100, items=[Bundle[{promotion_id=haval_v7_launch_2026, promotion_name=The New HAVAL V7, Series Launch}]]}]
+11-12 10:00:03.000 V/FA      ( 4321): Logging event (FE): global_variables, Bundle[{ga_event_origin(_o)=app, ga_screen(_sn)=Home, page_referrer=https://haval.com.sa/, site_domain=haval.com.sa, full_name=Ahmed Ali}]
+11-12 10:00:05.000 V/FA      ( 4321): Logging event (FE): screen_view(_vs), Bundle[{ga_event_origin(_o)=auto, ga_screen_class(_sc)=ProductActivity, ga_screen(_sn)=Product Detail, ga_screen_id(_si)=-124}]
+11-12 10:00:06.000 V/FA      ( 4321): Logging event (FE): add_to_cart(_add), Bundle[{ga_event_origin(_o)=app, ga_screen(_sn)=Product Detail, page_referrer=https://haval.com.sa/, currency=SAR, value=abc, booking_date=12/11/2026, items=[Bundle[{item_id=H6, price=125000}], Bundle[{item_name=Jolion, price=99000}]]}]
+11-12 10:00:06.500 V/FA-SVC  ( 4400): Uploading data. app, uncompressed size, data: batch {
+11-12 10:00:06.501 V/FA-SVC  ( 4400):   bundle {
+11-12 10:00:06.502 V/FA-SVC  ( 4400):     event {
+11-12 10:00:06.503 V/FA-SVC  ( 4400):       param {
+11-12 10:00:06.504 V/FA-SVC  ( 4400):         name: currency
+11-12 10:00:06.505 V/FA-SVC  ( 4400):         string_value: SAR
+11-12 10:00:06.506 V/FA-SVC  ( 4400):       }
+11-12 10:00:06.507 V/FA-SVC  ( 4400):       param {
+11-12 10:00:06.508 V/FA-SVC  ( 4400):         name: items
+11-12 10:00:06.509 V/FA-SVC  ( 4400):         param {
+11-12 10:00:06.510 V/FA-SVC  ( 4400):           name: price
+11-12 10:00:06.511 V/FA-SVC  ( 4400):           string_value: 125000
+11-12 10:00:06.512 V/FA-SVC  ( 4400):         }
+11-12 10:00:06.513 V/FA-SVC  ( 4400):       }
+11-12 10:00:06.514 V/FA-SVC  ( 4400):       name: _add
+11-12 10:00:06.515 V/FA-SVC  ( 4400):       timestamp_millis: 1762941606000
+11-12 10:00:06.516 V/FA-SVC  ( 4400):     }
+11-12 10:00:06.517 V/FA-SVC  ( 4400):   }
+11-12 10:00:06.518 V/FA-SVC  ( 4400): }
+11-12 10:00:09.000 V/FA      ( 4321): Logging event (FE): Generate_Lead, Bundle[{ga_event_origin(_o)=app, lead_source=form}]
+11-12 10:00:10.000 V/FA      ( 4321): Logging event (FE): search, Bundle[{ga_event_origin(_o)=app, search_term=h6}]

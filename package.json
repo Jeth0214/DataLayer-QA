@@ -1,0 +1,32 @@
+{
+  "name": "datalayer-qa",
+  "version": "0.1.0",
+  "description": "Validate Firebase Analytics events from an Android app (adb logcat), an iPhone app (Wi-Fi proxy) or a website's dataLayer (Chrome run by the tool) against a DataLayer QA spreadsheet",
+  "type": "module",
+  "bin": {
+    "qa": "src/cli.js"
+  },
+  "scripts": {
+    "qa": "node src/cli.js",
+    "test": "node --test test/*.test.js",
+    "build:exe": "node scripts/build-exe.mjs",
+    "build:icons": "node scripts/build-icons.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "commander": "^12.1.0",
+    "exceljs": "^4.4.0",
+    "jszip": "^3.10.2",
+    "node-forge": "^1.3.1",
+    "playwright-core": "^1.49.1",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "postject": "^1.0.0-alpha.6",
+    "rcedit": "^5.0.2"
+  }
+}

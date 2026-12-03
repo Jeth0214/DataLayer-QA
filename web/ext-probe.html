@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="datalayer-qa" content="probe"><!-- bridge.js (all_frames) runs here too -->
+<title>DataLayer QA extension probe</title></head>
+<body>
+<script>
+// The tool's page keeps this hidden frame and reloads it while it waits for the extension. Chrome adds the
+// extension's content scripts only to pages loaded after the install, and the open tool page may never get one
+// (the extension's own "add it to open tabs" can fail in the tool's app window). A frame loaded after the install
+// always gets it: this page then carries messages between the tool's page and the extension's bridge here.
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin) return;
+  const m = e.data;
+  if (e.source === parent && m?.source === 'qa-tool') window.postMessage(m, location.origin); // to the bridge
+  else if (e.source === window && m?.source === 'qa-ext') parent.postMessage(m, location.origin); // to the tool
+});
+</script>
+</body></html>

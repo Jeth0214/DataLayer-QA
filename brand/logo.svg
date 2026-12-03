@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DataLayer QA">
+  <rect width="512" height="512" fill="#1070A3"/>
+  <circle cx="256" cy="256" r="246" fill="#FFFFFF"/>
+  <g fill="#1070A3">
+    <rect x="135" y="134" width="170" height="62"/>
+    <rect x="135" y="226" width="200" height="62"/>
+    <path d="M135 318H365V226h54V380H135Z"/>
+  </g>
+  <path d="M327 162l30 30 60-64" fill="none" stroke="#19A59A" stroke-width="42"/>
+  <path d="M93 332V380H125Z" fill="#19A59A"/>
+</svg>

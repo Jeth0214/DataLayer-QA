@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="DataLayer QA">
+  <rect width="512" height="512" fill="#1070A3"/>
+  <circle cx="256" cy="256" r="246" fill="#FFFFFF"/>
+  <g fill="#1070A3">
+    <rect x="96" y="128" width="160" height="96"/>
+    <rect x="96" y="288" width="320" height="96"/>
+  </g>
+  <path d="M292 160l40 40 84-88" fill="none" stroke="#19A59A" stroke-width="56"/>
+</svg>

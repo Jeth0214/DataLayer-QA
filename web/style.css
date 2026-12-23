@@ -168,7 +168,7 @@ dialog.drawer::backdrop { background: rgba(5, 12, 18, .55); }
 .icon-btn.danger:hover:not(:disabled) { color: var(--fail); border-color: var(--fail); }
 .icon-btn:disabled { opacity: .35; cursor: not-allowed; }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--sans); }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); color: var(--fg); font: 14px/1.5 var(--sans); }
 h2 { font-size: 1rem; margin: 0; }
 h3 { font-size: 1.15rem; margin: 0; font-family: var(--mono); }
 p { margin: 0; }
@@ -180,11 +180,12 @@ p { margin: 0; }
 .brand { font-weight: 700; color: var(--accent); display: inline-flex; align-items: center; gap: 8px; }
 .brand img { border-radius: 50%; }
 /* Footer: company credit (Daam's own mark at text size) and author */
-.app-footer { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px;
+.app-footer { margin-top: auto; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px 10px;
   padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface); font-size: 12px; color: var(--muted); }
 .app-footer .sep { opacity: .6; }
 .by-daam { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
 .by-daam img { border-radius: 50%; }
+.by-daam a { color: var(--accent); }
 .top-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-left: auto; }
 .cap { font-size: 12px; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 .cap::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
@@ -271,7 +272,9 @@ main { padding: 16px 20px 40px; display: grid; grid-template-columns: minmax(0, 
   .side { position: static; max-height: none; }
   .side #feed { max-height: 320px; }
 }
-@media (max-width: 900px) {
+/* One column from 1100px down: beside the event list the table would be too narrow and hide its Result and marks. */
+@media (max-width: 1100px) {
+  .has-browser .events-inner { position: static; max-height: 360px; }
   .workspace.has-browser { grid-template-columns: minmax(0, 1fr); grid-template-areas: "events" "side" "detail"; }
 }
 .br-toolbar { display: flex; align-items: center; gap: 4px; padding: 6px 8px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
@@ -359,18 +362,21 @@ td.param { font-family: var(--mono); white-space: nowrap; }
 td.param .desc { font-family: var(--sans); white-space: normal; color: var(--muted); font-size: 12px; max-width: 260px; }
 td.val { font-family: var(--mono); overflow-wrap: anywhere; max-width: 260px; }
 /* Website (Mark As ⋮): the narrow Mark As column gives its room to Value */
-table.mark-as td.val { max-width: none; width: 100%; }
+table.mark-as td.val { max-width: none; width: 100%; min-width: 140px; }
+/* Beside the page: long names and reasons wrap in their cell, so Result and Mark As are never cut off */
+table.mark-as td.param { white-space: normal; overflow-wrap: anywhere; min-width: 130px; }
+table.mark-as td.res { min-width: 150px; }
 table.mark-as th.mark { width: 1%; text-align: right; }
 table.mark-as td.mark { width: 1%; min-width: 110px; text-align: right; }
 table.mark-as td.mark .override { justify-items: end; text-align: left; }
 td.res .ok { color: var(--pass); font-weight: 600; }
 td.res .bad { color: var(--fail); font-weight: 600; }
-td.res .reason { color: var(--fail); font-size: 12px; }
+td.res .reason { color: var(--fail); font-size: 12px; overflow-wrap: anywhere; }
 td.res .pending { color: var(--muted); }
 tr.na td { opacity: .55; }
 .override { display: grid; gap: 6px; min-width: min(180px, 100%); }
 .override .row input { min-width: 140px; }
-.tester-note { font-size: 12px; color: var(--fail); }
+.tester-note { font-size: 12px; color: var(--fail); overflow-wrap: anywhere; }
 
 #feed li { display: grid; grid-template-columns: 18px 96px minmax(0, min(300px, 40%)) minmax(0, 1fr); gap: 12px; align-items: center; padding: 6px 14px 6px 8px; border-bottom: 1px solid var(--line); font: 12px var(--mono); }
 #feed li > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
